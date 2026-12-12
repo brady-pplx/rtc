@@ -124,6 +124,10 @@ see `docs/crypto-provider-migration.md` for before/after examples.
 
 ### Fixed
 
+- SCTP accepts an INIT or INIT ACK that carries a parameter it does not recognize. One whose
+  type starts with the bits 00 or 01 ends the parameters read from the chunk, as RFC 9260
+  section 3.2.1 says; the chunk itself is still processed. It was rejected whole, which dropped
+  the INIT on the wire and refused a remote description whose `a=sctp-init` carried one.
 - SCTP takes the peer's parameters from an INIT and from an INIT ACK the same way. An INIT that
   announces partial reliability with the Forward-TSN-Supported parameter alone (RFC 3758) now
   enables it, as an INIT ACK already did; an INIT enabled it only when FORWARD-TSN was listed in

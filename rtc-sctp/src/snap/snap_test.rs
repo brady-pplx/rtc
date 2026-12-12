@@ -286,6 +286,25 @@ fn invalid_init_is_rejected() {
     );
 }
 
+/// An unrecognized parameter is not a reason to refuse the INIT (RFC 9260 section 3.2.1):
+/// whatever its type, the INIT is still valid, and draft-hancke-tsvwg-snap-01 section 8
+/// expects peers and applications to add parameters.
+#[test]
+fn init_with_an_unrecognized_parameter_is_accepted() {
+    for unknown in [0x0123u16, 0x4123, 0x8123, 0xc123] {
+        let mut init = DRAFT_OFFER_INIT.to_vec();
+        init.extend([0, 0]);
+        init.extend(unknown.to_be_bytes());
+        init.extend([0x00, 0x04]);
+        let length = init.len() as u16;
+        init[2..4].copy_from_slice(&length.to_be_bytes());
+
+        let remote = RemoteInit::parse(&init)
+            .unwrap_or_else(|err| panic!("type {unknown:#06x} refused: {err}"));
+        assert!(remote.chunk().supports_forward_tsn(), "type {unknown:#06x}");
+    }
+}
+
 #[test]
 fn an_initiate_tag_that_already_routes_to_an_association_is_refused() {
     let remote_init = RemoteInit::parse(&DRAFT_OFFER_INIT).unwrap();

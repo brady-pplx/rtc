@@ -165,7 +165,15 @@ impl Chunk for ChunkInit {
         while remaining >= INIT_OPTIONAL_VAR_HEADER_LENGTH as isize
             && offset < CHUNK_HEADER_SIZE + header.value_length()
         {
-            let p = build_param(&raw.slice(offset..CHUNK_HEADER_SIZE + header.value_length()))?;
+            let p = match build_param(&raw.slice(offset..CHUNK_HEADER_SIZE + header.value_length()))
+            {
+                Ok(p) => p,
+                // RFC 9260 section 3.2.1: an unrecognized parameter whose type starts with 00
+                // or 01 stops the processing of this and later parameters, but the INIT or
+                // INIT ACK itself is still processed, keeping the parameters already read.
+                Err(Error::ErrParamTypeUnhandled { .. }) => break,
+                Err(err) => return Err(err),
+            };
             let p_len = PARAM_HEADER_LENGTH + p.value_length();
             let len_plus_padding = p_len + get_padding_size(p_len);
             params.push(p);
